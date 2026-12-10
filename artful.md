@@ -1,4 +1,4 @@
-> built 2026-11-23 06:20 UTC from 6556248 (main) · artful 0.0.21. Details: build_info.json
+> built 2026-12-10 17:49 UTC from b111cfa (main) · artful 0.0.23. Details: build_info.json
 
 # index.html.md
 
@@ -8,7 +8,7 @@
 
 Storyboard data model and exporters — lacing-native panels along a timeline.
 
-A *storyboard* is a sequence of *panels* along a timeline (a song, a video, a podcast clip). Each panel pins an interval of the master asset, optionally points at a project shot, and carries one or more images plus directorial annotations (caption, framing, camera, transition, notes). Panels are persisted as [lacing](https://github.com/thorwhalen/lacing) annotations, so a storyboard is queryable, exportable, and round-trippable through every adapter lacing already supports (TextGrid, EAF, JAMS, OTIO, WebVTT, Web Annotation, …) without artful having to reinvent any of it.
+A *storyboard* is a sequence of *panels* along a timeline (a song, a video, a podcast clip). Each panel pins an interval of the master asset, optionally points at a project shot, and carries one or more images plus directorial annotations (caption, framing, camera, transition, notes). Panels are persisted as [lacing](https://github.com/reeleehq/lacing) annotations, so a storyboard is queryable, exportable, and round-trippable through every adapter lacing already supports (TextGrid, EAF, JAMS, OTIO, WebVTT, Web Annotation, …) without artful having to reinvent any of it.
 
 artful is **not** the renderer. It’s the panels-along-a-timeline plan that drives a renderer: an LLM authors panels from a script, a human reviews the contact sheet, the same panel data feeds downstream image / video generation.
 
@@ -1219,7 +1219,7 @@ Persist `storyboard` into `store`.
 
 # About this build
 
-This documentation was built on **2026-11-23 06:20 UTC** from commit <a href="https://github.com/reeleehq/artful/commit/6556248d3dd661594b7860b3e1a14502a2939bcd"><code>6556248</code></a> on branch <code>main</code>, for **artful 0.0.21** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-10 17:49 UTC** from commit <a href="https://github.com/reeleehq/artful/commit/b111cfac049ba512063b92c9c0c73e50a0a08b0d"><code>b111cfa</code></a> on branch <code>main</code>, for **artful 0.0.23** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -1228,9 +1228,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                        |
 |---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/artful/commit/6556248d3dd661594b7860b3e1a14502a2939bcd"><code>6556248d3dd661594b7860b3e1a14502a2939bcd</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/artful/commit/b111cfac049ba512063b92c9c0c73e50a0a08b0d"><code>b111cfac049ba512063b92c9c0c73e50a0a08b0d</code></a> |
 | Branch              | <code>main</code>                                                                                                                                      |
-| Tags at this commit | none                                                                                                                                                   |
+| Tags at this commit | <code>0.0.23</code>                                                                                                                                    |
 | Working tree        | clean                                                                                                                                                  |
 | Remote              | <code>https://github.com/reeleehq/artful</code>                                                                                                        |
 
@@ -1239,15 +1239,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/artful</code>                                                               |
-| Run          | <a href="https://github.com/reeleehq/artful/actions/runs/45123255489">45123255489</a>      |
+| Run          | <a href="https://github.com/reeleehq/artful/actions/runs/48607412249">48607412249</a>      |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>6556248d3dd661594b7860b3e1a14502a2939bcd</code> (in the history of the built commit) |
+| Event commit | <code>6446f2b8715812ff36f159c6dffc512cecb19a1e</code> (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.23  |
+| epythet  | 0.2.26  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -1266,14 +1266,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/artful/0.0.21/">0.0.21</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/artful/0.0.23/">0.0.23</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/artful && cd artful
-git checkout 6556248d3dd661594b7860b3e1a14502a2939bcd
-pip install "epythet==0.2.23"
+git checkout b111cfac049ba512063b92c9c0c73e50a0a08b0d
+pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 
@@ -1298,34 +1298,34 @@ Skills are folders holding a `SKILL.md` (the [Agent Skills](https://agentskills.
 
 Build, persist, and load storyboards — panels along a timeline — using the artful package on top of lacing. Use this skill whenever the user works with storyboards, panels, shots-as-panels, or timeline-pinned visual plans for a song / video / podcast clip. Triggers on “storyboard”, “storyboard panel”, “panel along a timeline”, “PanelBody”, “PanelImage”, “save storyboard”, “load storyboard”, “contact sheet”, “shot list as panels”, “render storyboard images”, and on any task that involves constructing or round-tripping a Storyboard through a lacing store. For Markdown round-trip with LLMs, see the `artful-markdown` skill; for the ordered, model-constraint-aware shot list that precedes the panels, see the `artful-shot-schedule` skill.
 
-Source: [`.claude/skills/artful`](https://github.com/thorwhalen/artful/tree/HEAD/.claude/skills/artful).
+Source: [`.claude/skills/artful`](https://github.com/reeleehq/artful/tree/HEAD/.claude/skills/artful).
 
 ### `artful-markdown`
 
 Round-trip storyboards through Markdown — artful’s canonical “give an LLM a storyboard to read or write” format. Use this skill whenever an LLM needs to author, edit, or review storyboard panels as plain text, when the user wants to hand-edit a storyboard in a text editor, or when piping storyboard data through a chat / prompt context. Triggers on “storyboard markdown”, “edit storyboard as text”, “LLM storyboard”, “from_markdown”, “to_markdown”, “panel as markdown”, “round-trip storyboard”, and on tasks that involve serializing or parsing storyboards as readable text. For building, persisting, and loading storyboards in code, see the `artful` skill.
 
-Source: [`.claude/skills/artful-markdown`](https://github.com/thorwhalen/artful/tree/HEAD/.claude/skills/artful-markdown).
+Source: [`.claude/skills/artful-markdown`](https://github.com/reeleehq/artful/tree/HEAD/.claude/skills/artful-markdown).
 
 ### `artful-shot-schedule`
 
 Build, persist, and reason about a shot schedule — an ordered, model-constraint-aware shot list — with artful’s `shot-schedule/v1` body schema. Use this skill whenever the user plans shots against a video model’s real limits: clip-length caps, how many characters may share a frame, aspect / resolution choices, take budgets, or batching shots into clumps. Triggers on “shot schedule”, “shot list”, “shot-list builder”, “how long can this clip be”, “clip cap”, “too many characters in the shot”, “single character per shot”, “take budget”, “clump”, “risk flags”, “ShotScheduleBody”, “ShotEntry”, “RiskFlag”, “advise the shots”, and on any task that plans shots *before* panels exist. For the panels themselves see the `artful` skill; for Markdown authoring see `artful-markdown`.
 
-Source: [`.claude/skills/artful-shot-schedule`](https://github.com/thorwhalen/artful/tree/HEAD/.claude/skills/artful-shot-schedule).
+Source: [`.claude/skills/artful-shot-schedule`](https://github.com/reeleehq/artful/tree/HEAD/.claude/skills/artful-shot-schedule).
 
 ## Instruction files
 
 Files agents read before working in this repository.
 
-- [`CLAUDE.md`](https://github.com/thorwhalen/artful/tree/HEAD/CLAUDE.md): read by Claude Code
+- [`CLAUDE.md`](https://github.com/reeleehq/artful/tree/HEAD/CLAUDE.md): read by Claude Code
 
 ## Machine-readable documentation
 
 This site publishes the same documentation in forms that fit an agent’s context window:
 
-- [`llms.txt`](https://thorwhalen.github.io/artful/llms.txt): an index of every page with a one-line description ([llms.txt](https://llmstxt.org) format)
-- [`artful.md`](https://thorwhalen.github.io/artful/artful.md): the whole documentation as one Markdown file
+- [`llms.txt`](https://reeleehq.github.io/artful/llms.txt): an index of every page with a one-line description ([llms.txt](https://llmstxt.org) format)
+- [`artful.md`](https://reeleehq.github.io/artful/artful.md): the whole documentation as one Markdown file
 - `<page>.html.md`: a rendered Markdown twin of every page, advertised from each page’s `<head>` with `<link rel="alternate" type="text/markdown">`
-- [`objects.inv`](https://thorwhalen.github.io/artful/objects.inv): the Sphinx inventory: a symbol-to-URL index (`sphobjinv convert plain objects.inv -`)
+- [`objects.inv`](https://reeleehq.github.io/artful/objects.inv): the Sphinx inventory: a symbol-to-URL index (`sphobjinv convert plain objects.inv -`)
 
 
 # api.html.md

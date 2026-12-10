@@ -2,7 +2,7 @@
 
 # About this build
 
-This documentation was built on **2026-11-23 06:20 UTC** from commit <a href="https://github.com/reeleehq/artful/commit/6556248d3dd661594b7860b3e1a14502a2939bcd"><code>6556248</code></a> on branch <code>main</code>, for **artful 0.0.21** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-10 17:49 UTC** from commit <a href="https://github.com/reeleehq/artful/commit/b111cfac049ba512063b92c9c0c73e50a0a08b0d"><code>b111cfa</code></a> on branch <code>main</code>, for **artful 0.0.23** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -11,9 +11,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                        |
 |---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/artful/commit/6556248d3dd661594b7860b3e1a14502a2939bcd"><code>6556248d3dd661594b7860b3e1a14502a2939bcd</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/artful/commit/b111cfac049ba512063b92c9c0c73e50a0a08b0d"><code>b111cfac049ba512063b92c9c0c73e50a0a08b0d</code></a> |
 | Branch              | <code>main</code>                                                                                                                                      |
-| Tags at this commit | none                                                                                                                                                   |
+| Tags at this commit | <code>0.0.23</code>                                                                                                                                    |
 | Working tree        | clean                                                                                                                                                  |
 | Remote              | <code>https://github.com/reeleehq/artful</code>                                                                                                        |
 
@@ -22,15 +22,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/artful</code>                                                               |
-| Run          | <a href="https://github.com/reeleehq/artful/actions/runs/45123255489">45123255489</a>      |
+| Run          | <a href="https://github.com/reeleehq/artful/actions/runs/48607412249">48607412249</a>      |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>6556248d3dd661594b7860b3e1a14502a2939bcd</code> (in the history of the built commit) |
+| Event commit | <code>6446f2b8715812ff36f159c6dffc512cecb19a1e</code> (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.23  |
+| epythet  | 0.2.26  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -49,14 +49,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/artful/0.0.21/">0.0.21</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/artful/0.0.23/">0.0.23</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/artful && cd artful
-git checkout 6556248d3dd661594b7860b3e1a14502a2939bcd
-pip install "epythet==0.2.23"
+git checkout b111cfac049ba512063b92c9c0c73e50a0a08b0d
+pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 
