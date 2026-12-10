@@ -23,9 +23,9 @@ dependencies = [
 text = "mit"
 
 [project.urls]
-Homepage = "https://github.com/thorwhalen/artful"
-Repository = "https://github.com/thorwhalen/artful"
-Documentation = "https://thorwhalen.github.io/artful"
+Homepage = "https://github.com/reeleehq/artful"
+Repository = "https://github.com/reeleehq/artful"
+Documentation = "https://reeleehq.github.io/artful"
 
 [project.optional-dependencies]
 dev = [
