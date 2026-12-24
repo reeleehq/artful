@@ -39,10 +39,11 @@ from artful import to_markdown, from_markdown
 - framing: medium
 - camera: static
 - transition: fade
+- review_status: approved
 
 Thor at the piano
 
-![seed](composite.png)
+![](composite.png){role="seed"}
 ![thumb](https://x/thumb.png)
 
 > notes: keep candle flicker subtle
@@ -57,13 +58,20 @@ Rules at a glance:
   interval is optional — panels without it come back with no entry in the
   returned `intervals` dict.
 - Inside a panel, `- key: value` sets `shot`, `framing`, `camera`,
-  `transition`. `transition: cut` is the default and is omitted from
-  output.
+  `shot_size`, `angle`, `movement`, `transition`. `transition: cut` is the
+  default and is omitted from output.
+- Every other `PanelBody` field goes under its own name when it is not at
+  its default: `review_status`, `active_image_index`,
+  `duration_seconds_estimate`, `moment_caption`, `split_index`, … A value
+  the schema refuses is dropped.
 - Markdown image tags `![cap](src)` become `PanelImage` entries. The
   `src` prefix decides the field:
   - `artifact:<sha>` → `PanelImage(artifact_id=sha)`
   - `http://` / `https://` / `s3://` / `gs://` → `PanelImage(url=...)`
   - anything else → `PanelImage(path=...)`
+- `{role="seed"}` right after an image tag sets `PanelImage.role`. Without
+  it the role is the default, `"thumbnail"`. The text in `[...]` is the
+  caption only.
 - `> notes: ...` populates `PanelBody.notes`.
 - Everything else inside a panel becomes part of the `caption`.
 
@@ -129,18 +137,20 @@ intended workflow for "draft now, pin later."
 Preserved by round-trip:
 
 - title, asset_id, style, aspect
-- per-panel: panel_id, shot_id, framing, camera, transition_in, caption, notes
+- per-panel: every field
 - images: path / url / artifact_id is reconstructed from the src prefix;
-  caption is preserved
+  caption and role are preserved
 - intervals (when present in the heading)
 
 Not preserved by round-trip:
 
-- `PanelImage.role`. The Markdown image tag has no place to carry it —
-  parsed images come back with the default role (`"thumbnail"`). If
-  roles matter (e.g. distinguishing the seed image from a thumbnail),
-  set them after parsing or persist via `save_storyboard` instead of
-  Markdown.
+- `PanelImage.asset_id` (a host derives it from `artifact_id`), and the
+  other references of an image that has more than one: `artifact_id` is
+  written only when there is no `path` or `url`.
+- Blank lines inside a caption, and line breaks in notes.
+
+Text written by an older artful has no role marks: its images load with
+the default role, so set the roles after parsing it.
 
 ## When *not* to use Markdown
 
