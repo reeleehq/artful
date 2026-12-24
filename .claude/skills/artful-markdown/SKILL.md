@@ -16,9 +16,9 @@ description: >
 # artful — Storyboards as Markdown
 
 Markdown is artful's canonical format for LLM-driven authoring. The shape
-is hand-editable, diff-friendly, and **round-trip lossless**:
+is hand-editable, diff-friendly, and **round-trip safe**:
 `from_markdown(to_markdown(sb, intervals))` returns the same storyboard +
-intervals.
+intervals, within the limits listed at the end.
 
 ```python
 from artful import to_markdown, from_markdown
@@ -63,7 +63,10 @@ Rules at a glance:
 - Every other `PanelBody` field goes under its own name when it is not at
   its default: `review_status`, `active_image_index`,
   `duration_seconds_estimate`, `moment_caption`, `split_index`, … A value
-  the schema refuses is dropped.
+  the schema refuses is dropped. These lines go above the panel's caption,
+  images and notes; further down they are ignored.
+- `active_image_index` is a position in the panel's list of images, from 0.
+  Update it when you remove, add or reorder images.
 - Markdown image tags `![cap](src)` become `PanelImage` entries. The
   `src` prefix decides the field:
   - `artifact:<sha>` → `PanelImage(artifact_id=sha)`
@@ -71,7 +74,8 @@ Rules at a glance:
   - anything else → `PanelImage(path=...)`
 - `{role="seed"}` right after an image tag sets `PanelImage.role`. Without
   it the role is the default, `"thumbnail"`. The text in `[...]` is the
-  caption only.
+  caption only. Write a `]` in a caption as `\]`, and a `)` in a path or
+  URL as `\)`.
 - `> notes: ...` populates `PanelBody.notes`.
 - Everything else inside a panel becomes part of the `caption`.
 
@@ -137,7 +141,7 @@ intended workflow for "draft now, pin later."
 Preserved by round-trip:
 
 - title, asset_id, style, aspect
-- per-panel: every field
+- per-panel: every field, within the limits below
 - images: path / url / artifact_id is reconstructed from the src prefix;
   caption and role are preserved
 - intervals (when present in the heading)
@@ -147,7 +151,12 @@ Not preserved by round-trip:
 - `PanelImage.asset_id` (a host derives it from `artifact_id`), and the
   other references of an image that has more than one: `artifact_id` is
   written only when there is no `path` or `url`.
-- Blank lines inside a caption, and line breaks in notes.
+- An image with an `asset_id` and no other reference: it gets no line, and
+  `active_image_index` is counted without it.
+- Blank lines inside a caption, and caption lines that read as a field
+  (`- key: value`). Every other text comes back on one line.
+- An empty title (it becomes "Storyboard"), and interval ends finer than
+  0.01 s.
 
 Text written by an older artful has no role marks: its images load with
 the default role, so set the roles after parsing it.

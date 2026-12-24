@@ -15,9 +15,10 @@ caption, image refs, notes. In Markdown every other panel field that is not at i
 default (review status, active image, durations, moment and split fields) gets a
 ``- field: value`` line, and an image whose role is not the default one a
 ``{role="seed"}`` mark. Round-trip-safe means: ``from_markdown(to_markdown(s))``
-preserves every field, with these limits: a caption or note comes back as lines without
-the blank ones, an image keeps one of its ``artifact_id`` / ``path`` / ``url``, and
-``asset_id`` is left for the host to derive.
+preserves every field, with these limits: a caption comes back without its blank lines
+and without any line that reads as a ``- key: value`` field, every other text comes back
+on one line, interval ends are rounded to 0.01 s, and an image keeps one of its
+``artifact_id`` / ``path`` / ``url`` (one that has only an ``asset_id`` is left out).
 """
 
 from __future__ import annotations
@@ -48,7 +49,7 @@ _ANGLES: frozenset[str] = frozenset(get_args(Angle))
 _MOVEMENTS: frozenset[str] = frozenset(get_args(Movement))
 
 # The panel fields with a Markdown form of their own. Any other one is carried by a
-# ``- field: value`` line, so a field added to ``PanelBody`` round-trips by itself.
+# ``- field: value`` line, so a scalar field added to ``PanelBody`` round-trips by itself.
 _FIELDS_WITH_OWN_FORM = frozenset(
     "panel_id shot_id images caption framing camera shot_size angle movement "
     "transition_in notes".split()
@@ -64,6 +65,37 @@ _DEFAULT_ROLE: str = PanelImage.model_fields["role"].default
 # ---------------------------------------------------------------------------
 # Markdown
 # ---------------------------------------------------------------------------
+
+
+def _one_line(text: str) -> str:
+    return " ".join(text.split())
+
+
+def _image_line(img: PanelImage) -> str:
+    """The Markdown tag of ``img``; empty when it has no reference to write."""
+    ref = (
+        img.path
+        or img.url
+        or (f"artifact:{img.artifact_id}" if img.artifact_id else "")
+    )
+    if not ref:
+        return ""
+    caption = _one_line(img.caption).replace("]", "\\]")
+    mark = ""
+    if img.role != _DEFAULT_ROLE:
+        # escapes keep a role with a line separator in it on one line
+        role = json.dumps(img.role, ensure_ascii=not img.role.isprintable())
+        mark = f"{{role={role}}}"
+    return f"![{caption}]({ref.replace(')', chr(92) + ')')}){mark}"
+
+
+def _written_image_index(panel: PanelBody) -> int:
+    """``active_image_index`` counted over the images that get a line."""
+    written = [bool(_image_line(img)) for img in panel.images]
+    index = panel.active_image_index
+    if index >= len(written):  # it points at no image: keep it as it is
+        return index
+    return sum(written[:index]) if written[index] else 0
 
 
 def to_markdown(
@@ -111,25 +143,18 @@ def to_markdown(
             out.append(f"- transition: {panel.transition_in}")
         for name, default in _PLAIN_FIELDS.items():
             value = getattr(panel, name)
+            if name == "active_image_index":
+                value = _written_image_index(panel)
             if value != default:
-                out.append(f"- {name}: {' '.join(str(value).split())}")
+                out.append(f"- {name}: {_one_line(str(value))}")
         out.append("")
         if panel.caption:
             out.append(panel.caption)
             out.append("")
-        for img in panel.images:
-            ref = (
-                img.path
-                or img.url
-                or (f"artifact:{img.artifact_id}" if img.artifact_id else "")
-            )
-            role = json.dumps(img.role, ensure_ascii=False)
-            mark = "" if img.role == _DEFAULT_ROLE else f"{{role={role}}}"
-            if ref:
-                out.append(f"![{img.caption}]({ref}){mark}")
+        out.extend(filter(None, map(_image_line, panel.images)))
         if panel.notes:
             out.append("")
-            out.append(f"> notes: {panel.notes}")
+            out.append(f"> notes: {_one_line(panel.notes)}")
         out.append("")
 
     return "\n".join(out).rstrip() + "\n"
@@ -141,8 +166,8 @@ _PANEL_RE = re.compile(
 )
 _TOP_FIELD_RE = re.compile(r"^-\s+(?P<key>[a-z_]+):\s*(?P<value>.*)$")
 _IMG_RE = re.compile(
-    r"!\[(?P<cap>[^\]]*)\]\((?P<src>[^)]+)\)"
-    r"(?:\{\s*role\s*=\s*(?P<role>\"(?:[^\"\\]|\\.)*\"|[\w-]+)\s*\})?"
+    r"!\[(?P<cap>(?:\\\]|[^\]])*)\]\((?P<src>(?:\\\)|[^)])+)\)"
+    r"(?:\s*\{\s*role\s*=\s*(?P<role>\"(?:[^\"\\]|\\.)*\"|'[^']*'|[\w-]+)\s*\})?"
 )
 _NOTES_RE = re.compile(r"^>\s*notes:\s*(?P<text>.*)$")
 
@@ -156,7 +181,8 @@ def from_markdown(
     caption. Panels without an interval in the heading are returned with
     no entry in the intervals dict (caller can pin them later). A field value
     the schema does not accept is dropped, and an image without a role mark
-    has the default role.
+    has the default role. The review, moment, split and duration fields are read
+    only above a panel's caption, images and notes, so prose cannot change them.
     """
     title = ""
     asset_id = ""
@@ -260,14 +286,19 @@ def from_markdown(
                 current_movement = value if value in _MOVEMENTS else None
             elif key == "transition":
                 current_transition = value
-            elif key in _PLAIN_FIELDS and _is_valid_field(key, value):
+            elif (
+                key in _PLAIN_FIELDS
+                and key not in current_plain
+                and not (current_caption_lines or current_images or current_notes)
+                and _is_valid_field(key, value)
+            ):
                 current_plain[key] = value
             continue
 
         m = _IMG_RE.match(line)
         if m:
-            cap = m.group("cap").strip()
-            src = m.group("src").strip()
+            cap = m.group("cap").strip().replace("\\]", "]")
+            src = m.group("src").strip().replace("\\)", ")")
             role = _parse_role(m.group("role"))
             current_images.append(_image_from_src(src, caption=cap, role=role))
             continue
@@ -310,9 +341,11 @@ def _is_valid_field(name: str, value: str) -> bool:
 
 
 def _parse_role(mark: Optional[str]) -> str:
-    """The role in an image's mark: a JSON string, or a bare word typed by hand."""
+    """The role in an image's mark: a JSON string, or what a hand types instead."""
     if not mark:
         return _DEFAULT_ROLE
+    if mark.startswith("'"):
+        return mark[1:-1]
     if not mark.startswith('"'):
         return mark
     try:
