@@ -15,10 +15,11 @@ caption, image refs, notes. In Markdown every other panel field that is not at i
 default (review status, active image, durations, moment and split fields) gets a
 ``- field: value`` line, and an image whose role is not the default one a
 ``{role="seed"}`` mark. Round-trip-safe means: ``from_markdown(to_markdown(s))``
-preserves every field, with these limits: a caption comes back without its blank lines
-and without any line that reads as a ``- key: value`` field, every other text comes back
-on one line, interval ends are rounded to 0.01 s, and an image keeps one of its
-``artifact_id`` / ``path`` / ``url`` (one that has only an ``asset_id`` is left out).
+preserves every field, with these limits: a caption comes back without its blank lines,
+every other text comes back on one line, interval ends are rounded to 0.01 s, and an
+image keeps one of its ``artifact_id`` / ``path`` / ``url`` (one that has only an
+``asset_id`` is left out; a url whose scheme is not http, https, s3 or gs comes back
+as a path).
 """
 
 from __future__ import annotations
@@ -68,25 +69,39 @@ _DEFAULT_ROLE: str = PanelImage.model_fields["role"].default
 
 
 def _one_line(text: str) -> str:
-    return " ".join(text.split())
+    """``text`` with its line breaks turned into spaces."""
+    lines = text.splitlines()
+    return " ".join(l.strip() for l in lines if l.strip()) if len(lines) > 1 else text
+
+
+def _caption_line(line: str) -> str:
+    """A caption line, with a backslash in front when it would read as something else."""
+    return f"\\{line}" if _is_markup(line.lstrip("\\")) else line
+
+
+def _is_markup(line: str) -> bool:
+    """Whether a line inside a panel is a field, an image, notes or the next panel."""
+    return any(r.match(line) for r in (_TOP_FIELD_RE, _IMG_RE, _NOTES_RE, _PANEL_RE))
 
 
 def _image_line(img: PanelImage) -> str:
     """The Markdown tag of ``img``; empty when it has no reference to write."""
-    ref = (
+    ref = _one_line(
         img.path
         or img.url
         or (f"artifact:{img.artifact_id}" if img.artifact_id else "")
     )
     if not ref:
         return ""
-    caption = _one_line(img.caption).replace("]", "\\]")
+    if not re.fullmatch(_BALANCED, ref):
+        ref = f"<{ref}>"
+    caption = _one_line(img.caption).replace("]", _BRACKET)
     mark = ""
     if img.role != _DEFAULT_ROLE:
         # escapes keep a role with a line separator in it on one line
         role = json.dumps(img.role, ensure_ascii=not img.role.isprintable())
         mark = f"{{role={role}}}"
-    return f"![{caption}]({ref.replace(')', chr(92) + ')')}){mark}"
+    return f"![{caption}]({ref}){mark}"
 
 
 def _written_image_index(panel: PanelBody) -> int:
@@ -109,13 +124,13 @@ def to_markdown(
     the intervals haven't been pinned yet.
     """
     out: list[str] = []
-    title = storyboard.title or "Storyboard"
+    title = _one_line(storyboard.title) or "Storyboard"
     out.append(f"# {title}")
     out.append("")
-    out.append(f"- asset_id: `{storyboard.asset_id}`")
+    out.append(f"- asset_id: `{_one_line(storyboard.asset_id)}`")
     if storyboard.style:
-        out.append(f"- style: {storyboard.style}")
-    out.append(f"- aspect: {storyboard.aspect}")
+        out.append(f"- style: {_one_line(storyboard.style)}")
+    out.append(f"- aspect: {_one_line(storyboard.aspect)}")
     out.append("")
 
     for panel in storyboard.panels:
@@ -126,11 +141,11 @@ def to_markdown(
         out.append(head)
         out.append("")
         if panel.shot_id:
-            out.append(f"- shot: `{panel.shot_id}`")
+            out.append(f"- shot: `{_one_line(panel.shot_id)}`")
         if panel.framing:
-            out.append(f"- framing: {panel.framing}")
+            out.append(f"- framing: {_one_line(panel.framing)}")
         if panel.camera:
-            out.append(f"- camera: {panel.camera}")
+            out.append(f"- camera: {_one_line(panel.camera)}")
         # Controlled shot-grammar vocabulary (spec §6.3) — distinct from the
         # free-text framing/camera above.
         if panel.shot_size:
@@ -140,7 +155,7 @@ def to_markdown(
         if panel.movement:
             out.append(f"- movement: {panel.movement}")
         if panel.transition_in and panel.transition_in != "cut":
-            out.append(f"- transition: {panel.transition_in}")
+            out.append(f"- transition: {_one_line(panel.transition_in)}")
         for name, default in _PLAIN_FIELDS.items():
             value = getattr(panel, name)
             if name == "active_image_index":
@@ -149,7 +164,7 @@ def to_markdown(
                 out.append(f"- {name}: {_one_line(str(value))}")
         out.append("")
         if panel.caption:
-            out.append(panel.caption)
+            out.extend(map(_caption_line, panel.caption.splitlines()))
             out.append("")
         out.extend(filter(None, map(_image_line, panel.images)))
         if panel.notes:
@@ -165,10 +180,14 @@ _PANEL_RE = re.compile(
     r"^##\s+panel\s+(?P<id>\S+)(?:\s+\[(?P<start>[\d.]+)\.\.(?P<end>[\d.]+)\]s)?\s*$"
 )
 _TOP_FIELD_RE = re.compile(r"^-\s+(?P<key>[a-z_]+):\s*(?P<value>.*)$")
+# An image target whose parentheses pair up; any other one goes between "<" and ">".
+_BALANCED = r"(?:[^()]|\([^()]*\))+"
 _IMG_RE = re.compile(
-    r"!\[(?P<cap>(?:\\\]|[^\]])*)\]\((?P<src>(?:\\\)|[^)])+)\)"
+    rf"!\[(?P<cap>[^\]]*)\]\((?:<(?P<angled>[^<>]+)>|(?P<src>{_BALANCED}|[^)]+))\)"
     r"(?:\s*\{\s*role\s*=\s*(?P<role>\"(?:[^\"\\]|\\.)*\"|'[^']*'|[\w-]+)\s*\})?"
 )
+# How a "]" is written in an image caption.
+_BRACKET = "&#93;"
 _NOTES_RE = re.compile(r"^>\s*notes:\s*(?P<text>.*)$")
 
 
@@ -181,8 +200,7 @@ def from_markdown(
     caption. Panels without an interval in the heading are returned with
     no entry in the intervals dict (caller can pin them later). A field value
     the schema does not accept is dropped, and an image without a role mark
-    has the default role. The review, moment, split and duration fields are read
-    only above a panel's caption, images and notes, so prose cannot change them.
+    has the default role.
     """
     title = ""
     asset_id = ""
@@ -286,19 +304,14 @@ def from_markdown(
                 current_movement = value if value in _MOVEMENTS else None
             elif key == "transition":
                 current_transition = value
-            elif (
-                key in _PLAIN_FIELDS
-                and key not in current_plain
-                and not (current_caption_lines or current_images or current_notes)
-                and _is_valid_field(key, value)
-            ):
+            elif key in _PLAIN_FIELDS and _is_valid_field(key, value):
                 current_plain[key] = value
             continue
 
         m = _IMG_RE.match(line)
         if m:
-            cap = m.group("cap").strip().replace("\\]", "]")
-            src = m.group("src").strip().replace("\\)", ")")
+            cap = m.group("cap").strip().replace(_BRACKET, "]")
+            src = (m.group("angled") or m.group("src")).strip()
             role = _parse_role(m.group("role"))
             current_images.append(_image_from_src(src, caption=cap, role=role))
             continue
@@ -309,6 +322,8 @@ def from_markdown(
             continue
 
         # Otherwise: caption text.
+        if line.startswith("\\") and _is_markup(line.lstrip("\\")):
+            line = line[1:]
         if line:
             current_caption_lines.append(line)
 

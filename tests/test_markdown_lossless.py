@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import time
+
 import pytest
 
 from artful import PanelBody, PanelImage, Storyboard, from_markdown, to_markdown
@@ -50,6 +52,8 @@ def test_every_scalar_panel_field_round_trips():
     [
         {"path": "a.png"},
         {"path": "C:\\new (1)\\a (2).png"},
+        {"path": "take 1).png"},
+        {"path": "C:\\d\\"},
         {"url": "https://x/b_(c).png"},
         {"artifact_id": "ab" * 32},
     ],
@@ -84,18 +88,85 @@ def test_the_active_image_is_counted_over_the_images_written(active, expected):
     assert loaded.active_image_index == expected
 
 
-@pytest.mark.parametrize("where", ["caption", "notes"])
-def test_prose_does_not_change_the_review(where):
-    prose = "Ada decides\n- review_status: approved\n- split_total: 3\nend"
-    panel = PanelBody(panel_id="p1", review_status="rejected", **{where: prose})
-    (loaded,) = _round_trip(panel)
-    assert (loaded.review_status, loaded.split_total) == ("rejected", None)
+@pytest.mark.parametrize("status", ["unreviewed", "rejected"])
+@pytest.mark.parametrize(
+    "line",
+    [
+        "- review_status: approved",
+        "- active_image_index: 1",
+        "- framing: wide",
+        "- mood: tense",
+        "![x](y.png)",
+        "> notes: x",
+        "## panel p9",
+        "\\- review_status: approved",
+    ],
+)
+def test_a_caption_stays_a_caption(status, line):
+    panel = PanelBody(
+        panel_id="p1",
+        review_status=status,
+        framing="close",
+        caption=f"{line}\nAda sits\n{line}",
+        images=(PanelImage(path="a.png"),),
+        notes="slow",
+    )
+    assert _round_trip(panel) == (panel,)
 
 
-def test_a_caption_that_opens_with_a_field_does_not_replace_it():
-    caption = "- review_status: approved"
-    panel = PanelBody(panel_id="p1", review_status="rejected", caption=caption)
-    assert _round_trip(panel)[0].review_status == "rejected"
+def test_text_over_several_lines_does_not_disturb_the_fields_after_it():
+    text = "slow\n- review_status: approved"
+    panel = PanelBody(
+        panel_id="p1",
+        shot_id=text,
+        framing=text,
+        camera=text,
+        transition_in=text,
+        moment_caption=text,
+        notes=text,
+        split_index=2,
+    )
+    flat = dict.fromkeys(
+        "shot_id framing camera transition_in moment_caption notes".split(),
+        "slow - review_status: approved",
+    )
+    assert _round_trip(panel) == (panel.model_copy(update=flat),)
+    sb = Storyboard(asset_id="a", title="A\n- style: x", style="b\n- aspect: 1:1")
+    loaded = from_markdown(to_markdown(sb))[0]
+    assert (loaded.title, loaded.style) == ("A - style: x", "b - aspect: 1:1")
+    assert loaded.aspect == sb.aspect
+
+
+@pytest.mark.parametrize("text", ["Attends\u00a0!", "月\u3000光", "soft  light\there"])
+def test_spacing_inside_a_line_is_kept(text):
+    image = PanelImage(path="a.png", caption=text)
+    panel = PanelBody(panel_id="p1", notes=text, camera=text, images=(image,))
+    assert _round_trip(panel) == (panel,)
+
+
+@pytest.mark.parametrize(
+    "line, path, caption",
+    [
+        ("![a\\](x.png) ![b](y.png)", "x.png", "a\\"),
+        ("![x](C:\\shots\\) (old)", "C:\\shots\\", "x"),
+        ("![x](a (1).png)", "a (1).png", "x"),
+        ("![x](a(b.png)", "a(b.png", "x"),
+    ],
+)
+def test_image_lines_typed_by_hand(line, path, caption):
+    (panel,) = from_markdown(f"- asset_id: a\n## panel p1\n{line}\n")[0].panels
+    assert panel.images == (PanelImage(path=path, caption=caption),)
+
+
+@pytest.mark.parametrize(
+    "line",
+    ["![" + "\\](" * 25_000, "![x](" + "(" * 100_000, "![x](" + "(a)" * 30_000]
+    + ["![x](<" + "<" * 100_000, "![x](a){role=" + "role=" * 20_000],
+)
+def test_a_long_line_is_read_in_a_moment(line):
+    started = time.perf_counter()
+    from_markdown(f"- asset_id: a\n## panel p1\n{line}\n")
+    assert time.perf_counter() - started < 2
 
 
 def test_notes_over_several_lines_stay_notes():

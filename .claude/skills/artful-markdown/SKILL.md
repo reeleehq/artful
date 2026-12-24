@@ -63,8 +63,7 @@ Rules at a glance:
 - Every other `PanelBody` field goes under its own name when it is not at
   its default: `review_status`, `active_image_index`,
   `duration_seconds_estimate`, `moment_caption`, `split_index`, … A value
-  the schema refuses is dropped. These lines go above the panel's caption,
-  images and notes; further down they are ignored.
+  the schema refuses is dropped, and the last of two lines wins.
 - `active_image_index` is a position in the panel's list of images, from 0.
   Update it when you remove, add or reorder images.
 - Markdown image tags `![cap](src)` become `PanelImage` entries. The
@@ -74,10 +73,15 @@ Rules at a glance:
   - anything else → `PanelImage(path=...)`
 - `{role="seed"}` right after an image tag sets `PanelImage.role`. Without
   it the role is the default, `"thumbnail"`. The text in `[...]` is the
-  caption only. Write a `]` in a caption as `\]`, and a `)` in a path or
-  URL as `\)`.
+  caption only. The mark takes `role` alone, written `{role="seed"}` or
+  `{role=seed}`.
+- Write a `]` in an image caption as `&#93;`. A path or URL may hold
+  parentheses that pair up; put any other between angle brackets:
+  `![hall](<take 1).png>)`. Backslashes there are plain characters.
 - `> notes: ...` populates `PanelBody.notes`.
-- Everything else inside a panel becomes part of the `caption`.
+- Everything else inside a panel becomes part of the `caption`. A caption
+  line that would read as one of the above starts with a backslash:
+  `\- mood: tense`.
 
 ## Render to Markdown
 
@@ -153,8 +157,8 @@ Not preserved by round-trip:
   written only when there is no `path` or `url`.
 - An image with an `asset_id` and no other reference: it gets no line, and
   `active_image_index` is counted without it.
-- Blank lines inside a caption, and caption lines that read as a field
-  (`- key: value`). Every other text comes back on one line.
+- Blank lines inside a caption. Every other text comes back on one line.
+- A `url` that is not http, https, s3 or gs: it comes back as a `path`.
 - An empty title (it becomes "Storyboard"), and interval ends finer than
   0.01 s.
 
