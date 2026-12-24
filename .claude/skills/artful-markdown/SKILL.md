@@ -16,9 +16,9 @@ description: >
 # artful — Storyboards as Markdown
 
 Markdown is artful's canonical format for LLM-driven authoring. The shape
-is hand-editable, diff-friendly, and **round-trip lossless**:
+is hand-editable, diff-friendly, and **round-trip safe**:
 `from_markdown(to_markdown(sb, intervals))` returns the same storyboard +
-intervals.
+intervals, within the limits listed at the end.
 
 ```python
 from artful import to_markdown, from_markdown
@@ -39,10 +39,11 @@ from artful import to_markdown, from_markdown
 - framing: medium
 - camera: static
 - transition: fade
+- review_status: approved
 
 Thor at the piano
 
-![seed](composite.png)
+![](composite.png){role="seed"}
 ![thumb](https://x/thumb.png)
 
 > notes: keep candle flicker subtle
@@ -57,15 +58,30 @@ Rules at a glance:
   interval is optional — panels without it come back with no entry in the
   returned `intervals` dict.
 - Inside a panel, `- key: value` sets `shot`, `framing`, `camera`,
-  `transition`. `transition: cut` is the default and is omitted from
-  output.
+  `shot_size`, `angle`, `movement`, `transition`. `transition: cut` is the
+  default and is omitted from output.
+- Every other `PanelBody` field goes under its own name when it is not at
+  its default: `review_status`, `active_image_index`,
+  `duration_seconds_estimate`, `moment_caption`, `split_index`, … A value
+  the schema refuses is dropped, and the last of two lines wins.
+- `active_image_index` is a position in the panel's list of images, from 0.
+  Update it when you remove, add or reorder images.
 - Markdown image tags `![cap](src)` become `PanelImage` entries. The
   `src` prefix decides the field:
   - `artifact:<sha>` → `PanelImage(artifact_id=sha)`
   - `http://` / `https://` / `s3://` / `gs://` → `PanelImage(url=...)`
   - anything else → `PanelImage(path=...)`
+- `{role="seed"}` right after an image tag sets `PanelImage.role`. Without
+  it the role is the default, `"thumbnail"`. The text in `[...]` is the
+  caption only. The mark takes `role` alone, written `{role="seed"}` or
+  `{role=seed}`.
+- Write a `]` in an image caption as `&#93;`. A path or URL may hold
+  parentheses that pair up; put any other between angle brackets:
+  `![hall](<take 1).png>)`. Backslashes there are plain characters.
 - `> notes: ...` populates `PanelBody.notes`.
-- Everything else inside a panel becomes part of the `caption`.
+- Everything else inside a panel becomes part of the `caption`. A caption
+  line that would read as one of the above starts with a backslash:
+  `\- mood: tense`.
 
 ## Render to Markdown
 
@@ -87,7 +103,8 @@ sb, intervals = from_markdown(md)
 - Panels without a heading interval are absent from the returned dict —
   caller can pin them afterward.
 - Unknown lines inside a panel fall through to the caption, so the LLM
-  can write naturally and it still parses.
+  can write naturally and it still parses. An unknown `- key: value` line
+  is dropped, as is a value the schema refuses (`Approved` for `approved`).
 
 ## LLM authoring loop
 
@@ -129,18 +146,27 @@ intended workflow for "draft now, pin later."
 Preserved by round-trip:
 
 - title, asset_id, style, aspect
-- per-panel: panel_id, shot_id, framing, camera, transition_in, caption, notes
+- per-panel: every field, within the limits below
 - images: path / url / artifact_id is reconstructed from the src prefix;
-  caption is preserved
+  caption and role are preserved
 - intervals (when present in the heading)
 
 Not preserved by round-trip:
 
-- `PanelImage.role`. The Markdown image tag has no place to carry it —
-  parsed images come back with the default role (`"thumbnail"`). If
-  roles matter (e.g. distinguishing the seed image from a thumbnail),
-  set them after parsing or persist via `save_storyboard` instead of
-  Markdown.
+- `PanelImage.asset_id` (a host derives it from `artifact_id`), and the
+  other references of an image that has more than one: `artifact_id` is
+  written only when there is no `path` or `url`.
+- An image with an `asset_id` and no other reference: it gets no line, and
+  `active_image_index` is counted without it.
+- Blank lines inside a caption. Every other text comes back on one line.
+- A `url` that is not http, https, s3 or gs: it comes back as a `path`.
+- An empty title (it becomes "Storyboard"), and interval ends finer than
+  0.01 s.
+
+Text written by an older artful has no role marks: its images load with
+the default role, so set the roles after parsing it. A caption line with a
+backslash before a field, image or note loads without the backslash, and
+`&#93;` in an image caption loads as `]`.
 
 ## When *not* to use Markdown
 

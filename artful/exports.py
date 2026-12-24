@@ -11,17 +11,27 @@ Three forms supported today:
 PDF export is deferred (needs reportlab; lives behind the ``[pdf]`` extra).
 
 Each panel renders the same fields: panel id, time interval, framing, camera,
-caption, image refs, notes. Round-trip-safe means: ``from_markdown(to_markdown(s))``
-preserves every field.
+caption, image refs, notes. In Markdown every other panel field that is not at its
+default (review status, active image, durations, moment and split fields) gets a
+``- field: value`` line, and an image whose role is not the default one a
+``{role="seed"}`` mark. Round-trip-safe means: ``from_markdown(to_markdown(s))``
+preserves every field, with these limits: a caption comes back without its blank lines,
+every other text comes back on one line, interval ends are rounded to 0.01 s, and an
+image keeps one of its ``artifact_id`` / ``path`` / ``url`` (one that has only an
+``asset_id`` is left out; a url whose scheme is not http, https, s3 or gs comes back
+as a path, and a path that starts like a url or with ``artifact:`` as that). Spaces at
+the ends of a text go, an empty title becomes "Storyboard", an empty transition "cut".
 """
 
 from __future__ import annotations
 
 import html as _html
+import json
 import re
-from typing import Optional, get_args
+from typing import Any, Optional, get_args
 
 from lacing import TimeInterval
+from pydantic import ValidationError
 
 from .schema import (
     Angle,
@@ -40,10 +50,68 @@ _SHOT_SIZES: frozenset[str] = frozenset(get_args(ShotSize))
 _ANGLES: frozenset[str] = frozenset(get_args(Angle))
 _MOVEMENTS: frozenset[str] = frozenset(get_args(Movement))
 
+# The panel fields with a Markdown form of their own. Any other one is carried by a
+# ``- field: value`` line, so a scalar field added to ``PanelBody`` round-trips by itself.
+_FIELDS_WITH_OWN_FORM = frozenset(
+    "panel_id shot_id images caption framing camera shot_size angle movement "
+    "transition_in notes".split()
+)
+_PLAIN_FIELDS: dict[str, Any] = {
+    name: field.default
+    for name, field in PanelBody.model_fields.items()
+    if name not in _FIELDS_WITH_OWN_FORM
+}
+_DEFAULT_ROLE: str = PanelImage.model_fields["role"].default
+
 
 # ---------------------------------------------------------------------------
 # Markdown
 # ---------------------------------------------------------------------------
+
+
+def _one_line(text: str) -> str:
+    """``text`` with its line breaks turned into spaces."""
+    lines = text.splitlines()
+    return text if lines == [text] else " ".join(l.strip() for l in lines if l.strip())
+
+
+def _caption_line(line: str) -> str:
+    """A caption line, with a backslash in front when it would read as something else."""
+    return f"\\{line}" if _is_markup(line.lstrip("\\")) else line
+
+
+def _is_markup(line: str) -> bool:
+    """Whether a line inside a panel is a field, an image, notes or the next panel."""
+    return any(r.match(line) for r in (_TOP_FIELD_RE, _IMG_RE, _NOTES_RE, _PANEL_RE))
+
+
+def _image_line(img: PanelImage) -> str:
+    """The Markdown tag of ``img``; empty when it has no reference to write."""
+    ref = _one_line(
+        img.path
+        or img.url
+        or (f"artifact:{img.artifact_id}" if img.artifact_id else "")
+    )
+    if not ref:
+        return ""
+    if not re.fullmatch(_BALANCED, ref):
+        ref = f"<{ref}>"
+    caption = _one_line(img.caption).replace("]", _BRACKET)
+    mark = ""
+    if img.role != _DEFAULT_ROLE:
+        # escapes keep a role with a line separator in it on one line
+        role = json.dumps(img.role, ensure_ascii=not img.role.isprintable())
+        mark = f"{{role={role}}}"
+    return f"![{caption}]({ref}){mark}"
+
+
+def _written_image_index(panel: PanelBody) -> int:
+    """``active_image_index`` counted over the images that get a line."""
+    written = [bool(_image_line(img)) for img in panel.images]
+    index = panel.active_image_index
+    if index >= len(written):  # it points at no image: keep it as it is
+        return index
+    return sum(written[:index]) if written[index] else 0
 
 
 def to_markdown(
@@ -57,13 +125,13 @@ def to_markdown(
     the intervals haven't been pinned yet.
     """
     out: list[str] = []
-    title = storyboard.title or "Storyboard"
+    title = _one_line(storyboard.title) or "Storyboard"
     out.append(f"# {title}")
     out.append("")
-    out.append(f"- asset_id: `{storyboard.asset_id}`")
+    out.append(f"- asset_id: `{_one_line(storyboard.asset_id)}`")
     if storyboard.style:
-        out.append(f"- style: {storyboard.style}")
-    out.append(f"- aspect: {storyboard.aspect}")
+        out.append(f"- style: {_one_line(storyboard.style)}")
+    out.append(f"- aspect: {_one_line(storyboard.aspect)}")
     out.append("")
 
     for panel in storyboard.panels:
@@ -74,11 +142,11 @@ def to_markdown(
         out.append(head)
         out.append("")
         if panel.shot_id:
-            out.append(f"- shot: `{panel.shot_id}`")
+            out.append(f"- shot: `{_one_line(panel.shot_id)}`")
         if panel.framing:
-            out.append(f"- framing: {panel.framing}")
+            out.append(f"- framing: {_one_line(panel.framing)}")
         if panel.camera:
-            out.append(f"- camera: {panel.camera}")
+            out.append(f"- camera: {_one_line(panel.camera)}")
         # Controlled shot-grammar vocabulary (spec §6.3) — distinct from the
         # free-text framing/camera above.
         if panel.shot_size:
@@ -88,23 +156,21 @@ def to_markdown(
         if panel.movement:
             out.append(f"- movement: {panel.movement}")
         if panel.transition_in and panel.transition_in != "cut":
-            out.append(f"- transition: {panel.transition_in}")
+            out.append(f"- transition: {_one_line(panel.transition_in)}")
+        for name, default in _PLAIN_FIELDS.items():
+            value = getattr(panel, name)
+            if name == "active_image_index":
+                value = _written_image_index(panel)
+            if value != default:
+                out.append(f"- {name}: {_one_line(str(value))}")
         out.append("")
         if panel.caption:
-            out.append(panel.caption)
+            out.extend(map(_caption_line, panel.caption.splitlines()))
             out.append("")
-        for img in panel.images:
-            ref = (
-                img.path
-                or img.url
-                or (f"artifact:{img.artifact_id}" if img.artifact_id else "")
-            )
-            cap = img.caption or img.role
-            if ref:
-                out.append(f"![{cap}]({ref})")
+        out.extend(filter(None, map(_image_line, panel.images)))
         if panel.notes:
             out.append("")
-            out.append(f"> notes: {panel.notes}")
+            out.append(f"> notes: {_one_line(panel.notes)}")
         out.append("")
 
     return "\n".join(out).rstrip() + "\n"
@@ -115,7 +181,14 @@ _PANEL_RE = re.compile(
     r"^##\s+panel\s+(?P<id>\S+)(?:\s+\[(?P<start>[\d.]+)\.\.(?P<end>[\d.]+)\]s)?\s*$"
 )
 _TOP_FIELD_RE = re.compile(r"^-\s+(?P<key>[a-z_]+):\s*(?P<value>.*)$")
-_IMG_RE = re.compile(r"!\[(?P<cap>[^\]]*)\]\((?P<src>[^)]+)\)")
+# An image target whose parentheses pair up; any other one goes between "<" and ">".
+_BALANCED = r"(?:[^()]|\([^()]*\))+"
+_IMG_RE = re.compile(
+    rf"!\[(?P<cap>[^\]]*)\]\((?:<(?P<angled>[^<>]+)>|(?P<src>{_BALANCED}|[^)]+))\)"
+    r"(?:\s*\{\s*role\s*=\s*(?P<role>\"(?:[^\"\\]|\\.)*\"|'[^']*'|[\w-]+)\s*\})?"
+)
+# How a "]" is written in an image caption.
+_BRACKET = "&#93;"
 _NOTES_RE = re.compile(r"^>\s*notes:\s*(?P<text>.*)$")
 
 
@@ -126,7 +199,9 @@ def from_markdown(
 
     Lines that don't match a known shape are appended to the current panel's
     caption. Panels without an interval in the heading are returned with
-    no entry in the intervals dict (caller can pin them later).
+    no entry in the intervals dict (caller can pin them later). A field value
+    the schema does not accept is dropped, and an image without a role mark
+    has the default role.
     """
     title = ""
     asset_id = ""
@@ -146,6 +221,7 @@ def from_markdown(
     current_caption_lines: list[str] = []
     current_notes = ""
     current_images: list[PanelImage] = []
+    current_plain: dict[str, Any] = {}
 
     in_top = True
 
@@ -164,6 +240,7 @@ def from_markdown(
             movement=current_movement,  # type: ignore[arg-type]
             transition_in=current_transition,
             notes=current_notes,
+            **current_plain,
         )
         panels.append(panel)
 
@@ -191,6 +268,7 @@ def from_markdown(
             current_caption_lines = []
             current_notes = ""
             current_images = []
+            current_plain = {}
             if m.group("start") is not None:
                 start_s = float(m.group("start"))
                 end_s = float(m.group("end"))
@@ -227,13 +305,16 @@ def from_markdown(
                 current_movement = value if value in _MOVEMENTS else None
             elif key == "transition":
                 current_transition = value
+            elif key in _PLAIN_FIELDS and _is_valid_field(key, value):
+                current_plain[key] = value
             continue
 
         m = _IMG_RE.match(line)
         if m:
-            cap = m.group("cap").strip()
-            src = m.group("src").strip()
-            current_images.append(_image_from_src(src, caption=cap))
+            cap = m.group("cap").strip().replace(_BRACKET, "]")
+            src = (m.group("angled") or m.group("src")).strip()
+            role = _parse_role(m.group("role"))
+            current_images.append(_image_from_src(src, caption=cap, role=role))
             continue
 
         m = _NOTES_RE.match(line)
@@ -242,6 +323,8 @@ def from_markdown(
             continue
 
         # Otherwise: caption text.
+        if line.startswith("\\") and _is_markup(line.lstrip("\\")):
+            line = line[1:]
         if line:
             current_caption_lines.append(line)
 
@@ -264,12 +347,39 @@ def _strip_code(s: str) -> str:
     return s
 
 
-def _image_from_src(src: str, *, caption: str = "") -> PanelImage:
+def _is_valid_field(name: str, value: str) -> bool:
+    """Whether ``PanelBody`` accepts the text ``value`` for its field ``name``."""
+    try:
+        PanelBody(panel_id="p", **{name: value})
+    except ValidationError:
+        return False
+    return True
+
+
+def _parse_role(mark: Optional[str]) -> str:
+    """The role in an image's mark: a JSON string, or what a hand types instead."""
+    if not mark:
+        return _DEFAULT_ROLE
+    if mark.startswith("'"):
+        return mark[1:-1]
+    if not mark.startswith('"'):
+        return mark
+    try:
+        return json.loads(mark)
+    except json.JSONDecodeError:  # a stray backslash in a hand-typed mark
+        return mark[1:-1]
+
+
+def _image_from_src(
+    src: str, *, caption: str = "", role: str = _DEFAULT_ROLE
+) -> PanelImage:
     if src.startswith("artifact:"):
-        return PanelImage(artifact_id=src[len("artifact:") :], caption=caption)
-    if src.startswith(("http://", "https://", "s3://", "gs://")):
-        return PanelImage(url=src, caption=caption)
-    return PanelImage(path=src, caption=caption)
+        ref = {"artifact_id": src[len("artifact:") :]}
+    elif src.startswith(("http://", "https://", "s3://", "gs://")):
+        ref = {"url": src}
+    else:
+        ref = {"path": src}
+    return PanelImage(**ref, caption=caption, role=role)
 
 
 # ---------------------------------------------------------------------------

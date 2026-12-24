@@ -66,7 +66,7 @@ The store can be any `lacing.IntervalAnnotationStore` (`MemoryStore`, `SQLiteSto
 
 ## Authoring with LLMs (Markdown)
 
-Markdown is artful's canonical "give an LLM a storyboard to read or write" format. It round-trips losslessly through `to_markdown` / `from_markdown`.
+Markdown is artful's canonical "give an LLM a storyboard to read or write" format. It round-trips through `to_markdown` / `from_markdown` with panel fields and image roles kept (the `to_markdown` module docs list the few limits, such as blank lines in a caption).
 
 ```python
 from artful import to_markdown, from_markdown
@@ -94,12 +94,13 @@ The Markdown shape:
 
 Thor at the piano
 
-![seed](composite.png)
+![](composite.png){role="seed"}
 
 ## panel p2 [4.00..8.00]s
 
 - framing: wide
 - camera: slow push-in
+- review_status: approved
 
 Bells over winter sky
 ```
