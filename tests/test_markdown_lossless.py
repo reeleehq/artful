@@ -137,6 +137,27 @@ def test_text_over_several_lines_does_not_disturb_the_fields_after_it():
     assert loaded.aspect == sb.aspect
 
 
+@pytest.mark.parametrize("end", ["\n", "\r\n", "\n\n"])
+def test_a_line_break_at_the_end_disturbs_nothing(end):
+    images = (
+        PanelImage(path="a.png", role="seed", caption="Ada walks in."),
+        PanelImage(path="b.png"),
+    )
+    ended = (
+        PanelImage(path="a.png" + end, role="seed", caption="Ada walks in." + end),
+        PanelImage(path="b.png"),
+    )
+    panel = PanelBody(
+        panel_id="p1", shot_id="s01", caption="Ada", images=images, active_image_index=1
+    )
+    sb = Storyboard(
+        asset_id="abc" + end,
+        panels=(panel.model_copy(update=dict(images=ended, shot_id="s01" + end)),),
+    )
+    loaded = from_markdown(to_markdown(sb))[0]
+    assert (loaded.asset_id, loaded.panels) == ("abc", (panel,))
+
+
 @pytest.mark.parametrize("text", ["Attends\u00a0!", "月\u3000光", "soft  light\there"])
 def test_spacing_inside_a_line_is_kept(text):
     image = PanelImage(path="a.png", caption=text)

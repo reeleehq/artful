@@ -103,7 +103,8 @@ sb, intervals = from_markdown(md)
 - Panels without a heading interval are absent from the returned dict —
   caller can pin them afterward.
 - Unknown lines inside a panel fall through to the caption, so the LLM
-  can write naturally and it still parses.
+  can write naturally and it still parses. An unknown `- key: value` line
+  is dropped, as is a value the schema refuses (`Approved` for `approved`).
 
 ## LLM authoring loop
 
@@ -163,7 +164,9 @@ Not preserved by round-trip:
   0.01 s.
 
 Text written by an older artful has no role marks: its images load with
-the default role, so set the roles after parsing it.
+the default role, so set the roles after parsing it. A caption line with a
+backslash before a field, image or note loads without the backslash, and
+`&#93;` in an image caption loads as `]`.
 
 ## When *not* to use Markdown
 

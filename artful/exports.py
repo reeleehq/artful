@@ -19,7 +19,8 @@ preserves every field, with these limits: a caption comes back without its blank
 every other text comes back on one line, interval ends are rounded to 0.01 s, and an
 image keeps one of its ``artifact_id`` / ``path`` / ``url`` (one that has only an
 ``asset_id`` is left out; a url whose scheme is not http, https, s3 or gs comes back
-as a path).
+as a path, and a path that starts like a url or with ``artifact:`` as that). Spaces at
+the ends of a text go, an empty title becomes "Storyboard", an empty transition "cut".
 """
 
 from __future__ import annotations
@@ -71,7 +72,7 @@ _DEFAULT_ROLE: str = PanelImage.model_fields["role"].default
 def _one_line(text: str) -> str:
     """``text`` with its line breaks turned into spaces."""
     lines = text.splitlines()
-    return " ".join(l.strip() for l in lines if l.strip()) if len(lines) > 1 else text
+    return text if lines == [text] else " ".join(l.strip() for l in lines if l.strip())
 
 
 def _caption_line(line: str) -> str:
