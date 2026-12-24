@@ -265,8 +265,16 @@ browser; embeds &lt;img&gt; tags pointing at the panels’ urls / paths.</p></li
 </ul>
 <p>PDF export is deferred (needs reportlab; lives behind the <code class="docutils literal notranslate"><span class="pre">[pdf]</span></code> extra).</p>
 <p>Each panel renders the same fields: panel id, time interval, framing, camera,
-caption, image refs, notes. Round-trip-safe means: <code class="docutils literal notranslate"><span class="pre">from_markdown(to_markdown(s))</span></code>
-preserves every field.</p>
+caption, image refs, notes. In Markdown every other panel field that is not at its
+default (review status, active image, durations, moment and split fields) gets a
+<code class="docutils literal notranslate"><span class="pre">-</span> <span class="pre">field:</span> <span class="pre">value</span></code> line, and an image whose role is not the default one a
+<code class="docutils literal notranslate"><span class="pre">{role=&quot;seed&quot;}</span></code> mark. Round-trip-safe means: <code class="docutils literal notranslate"><span class="pre">from_markdown(to_markdown(s))</span></code>
+preserves every field, with these limits: a caption comes back without its blank lines,
+every other text comes back on one line, interval ends are rounded to 0.01 s, and an
+image keeps one of its <code class="docutils literal notranslate"><span class="pre">artifact_id</span></code> / <code class="docutils literal notranslate"><span class="pre">path</span></code> / <code class="docutils literal notranslate"><span class="pre">url</span></code> (one that has only an
+<code class="docutils literal notranslate"><span class="pre">asset_id</span></code> is left out; a url whose scheme is not http, https, s3 or gs comes back
+as a path, and a path that starts like a url or with <code class="docutils literal notranslate"><span class="pre">artifact:</span></code> as that). Spaces at
+the ends of a text go, an empty title becomes “Storyboard”, an empty transition “cut”.</p>
 <p class="rubric">Functions</p>
 <div class="table-wrapper autosummary longtable docutils container">
 <table class="autosummary longtable docutils align-default">
@@ -289,7 +297,9 @@ preserves every field.</p>
 <dd><p>Parse <a class="reference internal" href="#artful.exports.to_markdown" title="artful.exports.to_markdown"><code class="xref py py-func docutils literal notranslate"><span class="pre">to_markdown()</span></code></a>’s output back into a Storyboard + intervals.</p>
 <p>Lines that don’t match a known shape are appended to the current panel’s
 caption. Panels without an interval in the heading are returned with
-no entry in the intervals dict (caller can pin them later).</p>
+no entry in the intervals dict (caller can pin them later). A field value
+the schema does not accept is dropped, and an image without a role mark
+has the default role.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference internal" href="artful.schema.html#artful.schema.Storyboard" title="artful.schema.Storyboard"><code class="xref py py-class docutils literal notranslate"><span class="pre">Storyboard</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <code class="xref py py-class docutils literal notranslate"><span class="pre">TimeInterval</span></code>]]</span></p>

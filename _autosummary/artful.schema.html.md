@@ -138,7 +138,7 @@ interval information here.
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### *class* artful.schema.PanelImage(, artifact_id=None, asset_id=None, url=None, path=None, role='thumbnail', caption='')
+### *class* artful.schema.PanelImage(`*`, artifact_id=None, asset_id=None, url=None, path=None, role='thumbnail', caption='')
 
 Bases: `BaseModel`
 

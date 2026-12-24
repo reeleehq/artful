@@ -557,7 +557,9 @@ writing each panel as a lacing <code class="xref py py-class docutils literal no
 <dd><p>Parse <a class="reference internal" href="#artful.to_markdown" title="artful.to_markdown"><code class="xref py py-func docutils literal notranslate"><span class="pre">to_markdown()</span></code></a>’s output back into a Storyboard + intervals.</p>
 <p>Lines that don’t match a known shape are appended to the current panel’s
 caption. Panels without an interval in the heading are returned with
-no entry in the intervals dict (caller can pin them later).</p>
+no entry in the intervals dict (caller can pin them later). A field value
+the schema does not accept is dropped, and an image without a role mark
+has the default role.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference internal" href="artful.schema.html#artful.schema.Storyboard" title="artful.schema.Storyboard"><code class="xref py py-class docutils literal notranslate"><span class="pre">Storyboard</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <code class="xref py py-class docutils literal notranslate"><span class="pre">TimeInterval</span></code>]]</span></p>

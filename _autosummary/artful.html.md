@@ -93,7 +93,7 @@ interval information here.
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### *class* artful.PanelImage(, artifact_id=None, asset_id=None, url=None, path=None, role='thumbnail', caption='')
+### *class* artful.PanelImage(`*`, artifact_id=None, asset_id=None, url=None, path=None, role='thumbnail', caption='')
 
 Bases: `BaseModel`
 
@@ -108,7 +108,7 @@ from “this is the seed image for the renderer.”
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### *class* artful.RiskFlag(, code, message='', severity='warn', gotcha_id=None)
+### *class* artful.RiskFlag(`*`, code, message='', severity='warn', gotcha_id=None)
 
 Bases: `BaseModel`
 
@@ -186,7 +186,7 @@ Return the panel with `panel_id`, or `None` if there is none.
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`PanelBody`](artful.schema.html.md#artful.schema.PanelBody)]
 
-### *class* artful.StoryboardMetaBody(, title='', style='', aspect='16:9')
+### *class* artful.StoryboardMetaBody(`*`, title='', style='', aspect='16:9')
 
 Bases: `BaseModel`
 
@@ -209,7 +209,9 @@ Parse [`to_markdown()`](#artful.to_markdown)’s output back into a Storyboard +
 
 Lines that don’t match a known shape are appended to the current panel’s
 caption. Panels without an interval in the heading are returned with
-no entry in the intervals dict (caller can pin them later).
+no entry in the intervals dict (caller can pin them later). A field value
+the schema does not accept is dropped, and an image without a role mark
+has the default role.
 
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`Storyboard`](artful.schema.html.md#artful.schema.Storyboard), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), `TimeInterval`]]
@@ -231,7 +233,7 @@ False
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### artful.load_shot_schedule(store, , asset_id, schedule_id=None, tier='shot-schedule')
+### artful.load_shot_schedule(store, `*`, asset_id, schedule_id=None, tier='shot-schedule')
 
 One schedule, or None when there is no match.
 
@@ -245,14 +247,14 @@ case. Use [`load_shot_schedules()`](#artful.load_shot_schedules) to see every re
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`ShotScheduleBody`](artful.shot_schedule.html.md#artful.shot_schedule.ShotScheduleBody)]
 
-### artful.load_shot_schedules(store, , asset_id, tier='shot-schedule')
+### artful.load_shot_schedules(store, `*`, asset_id, tier='shot-schedule')
 
 Every schedule in `store` for `asset_id` / `tier`, in store order.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`ShotScheduleBody`](artful.shot_schedule.html.md#artful.shot_schedule.ShotScheduleBody)]
 
-### artful.load_storyboard(store, , asset_id, tier='storyboard')
+### artful.load_storyboard(store, `*`, asset_id, tier='storyboard')
 
 Read panels from `store` and reconstruct a [`Storyboard`](#artful.Storyboard).
 
@@ -294,7 +296,7 @@ dict keyed by panel_id with TimeInterval values.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), `TimeInterval`]
 
-### artful.save_shot_schedule(schedule, store, , asset_id, tier='shot-schedule', was_attributed_to='user:unknown', was_generated_by='agent:artful')
+### artful.save_shot_schedule(schedule, store, `*`, asset_id, tier='shot-schedule', was_attributed_to='user:unknown', was_generated_by='agent:artful')
 
 Persist `schedule` into `store` as one timeless annotation.
 
@@ -315,7 +317,7 @@ to tell revisions apart on load.
 * **Returns:**
   The persisted `lacing.Annotation`.
 
-### artful.save_storyboard(storyboard, store, , panel_intervals, tier='storyboard', was_attributed_to='user:unknown', was_generated_by='agent:artful')
+### artful.save_storyboard(storyboard, store, `*`, panel_intervals, tier='storyboard', was_attributed_to='user:unknown', was_generated_by='agent:artful')
 
 Persist `storyboard` into `store`.
 

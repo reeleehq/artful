@@ -316,7 +316,7 @@
 </section>
 <section id="authoring-with-llms-markdown">
 <h2>Authoring with LLMs (Markdown)<a class="headerlink" href="#authoring-with-llms-markdown" title="Link to this heading">¶</a></h2>
-<p>Markdown is artful’s canonical “give an LLM a storyboard to read or write” format. It round-trips losslessly through <code class="docutils literal notranslate"><span class="pre">to_markdown</span></code> / <code class="docutils literal notranslate"><span class="pre">from_markdown</span></code>.</p>
+<p>Markdown is artful’s canonical “give an LLM a storyboard to read or write” format. It round-trips through <code class="docutils literal notranslate"><span class="pre">to_markdown</span></code> / <code class="docutils literal notranslate"><span class="pre">from_markdown</span></code> with panel fields and image roles kept (the <code class="docutils literal notranslate"><span class="pre">to_markdown</span></code> module docs list the few limits, such as blank lines in a caption).</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">artful</span><span class="w"> </span><span class="kn">import</span> <span class="n">to_markdown</span><span class="p">,</span> <span class="n">from_markdown</span>
 
 <span class="n">md</span> <span class="o">=</span> <span class="n">to_markdown</span><span class="p">(</span><span class="n">loaded</span><span class="p">,</span> <span class="n">intervals</span><span class="p">)</span>
@@ -340,12 +340,13 @@
 
 Thor at the piano
 
-![<span class="nt">seed</span>](<span class="na">composite.png</span>)
+![](composite.png){role="seed"}
 
 <span class="gu">## panel p2 [4.00..8.00]s</span>
 
 <span class="k">-</span><span class="w"> </span>framing: wide
 <span class="k">-</span><span class="w"> </span>camera: slow push-in
+<span class="k">-</span><span class="w"> </span>review_status: approved
 
 Bells over winter sky
 </pre></div>
@@ -514,7 +515,7 @@ Bells over winter sky
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-10 17:49 UTC from <a href="https://github.com/reeleehq/artful/commit/b111cfac049ba512063b92c9c0c73e50a0a08b0d">b111cfa</a> (main) · artful 0.0.23 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-24 05:08 UTC from <a href="https://github.com/reeleehq/artful/commit/d69aaf54f4d3573219b153b22a5d2070c4692083">d69aaf5</a> (main) · artful 0.0.23 · <a href="about-this-build.html">about this build</a></p>
         </article>
       </div>
       <footer>

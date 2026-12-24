@@ -77,7 +77,7 @@ schema change, made deliberately.
 
 alias of [`Literal`](https://docs.python.org/3/library/typing.html#typing.Literal)[‘over_clip_cap’, ‘multi_character’, ‘first_last_frame’, ‘dialogue_plus_action’, ‘over_take_budget’, ‘unsupported_resolution’, ‘mixed_aspect_ratios’]
 
-### *class* artful.shot_schedule.RiskFlag(, code, message='', severity='warn', gotcha_id=None)
+### *class* artful.shot_schedule.RiskFlag(`*`, code, message='', severity='warn', gotcha_id=None)
 
 Bases: `BaseModel`
 
@@ -145,7 +145,7 @@ The entry with `shot_id`, or None. Mirrors `Storyboard.panel`.
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`ShotEntry`](#artful.shot_schedule.ShotEntry)]
 
-### artful.shot_schedule.load_shot_schedule(store, , asset_id, schedule_id=None, tier='shot-schedule')
+### artful.shot_schedule.load_shot_schedule(store, `*`, asset_id, schedule_id=None, tier='shot-schedule')
 
 One schedule, or None when there is no match.
 
@@ -159,7 +159,7 @@ case. Use [`load_shot_schedules()`](#artful.shot_schedule.load_shot_schedules) t
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`ShotScheduleBody`](#artful.shot_schedule.ShotScheduleBody)]
 
-### artful.shot_schedule.load_shot_schedules(store, , asset_id, tier='shot-schedule')
+### artful.shot_schedule.load_shot_schedules(store, `*`, asset_id, tier='shot-schedule')
 
 Every schedule in `store` for `asset_id` / `tier`, in store order.
 
@@ -180,7 +180,7 @@ Generate a fresh short shot id (e.g. `"sh3f7c1"`).
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### artful.shot_schedule.save_shot_schedule(schedule, store, , asset_id, tier='shot-schedule', was_attributed_to='user:unknown', was_generated_by='agent:artful')
+### artful.shot_schedule.save_shot_schedule(schedule, store, `*`, asset_id, tier='shot-schedule', was_attributed_to='user:unknown', was_generated_by='agent:artful')
 
 Persist `schedule` into `store` as one timeless annotation.
 

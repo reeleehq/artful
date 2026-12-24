@@ -31,7 +31,7 @@ unchanged. Apps add storyboard semantics by reading panels via
 | [`StoryboardMetaBody`](#artful.store.StoryboardMetaBody)(\*[, title, style, aspect])   | Body of the annotation that stores a storyboard's title, style and aspect.   |
 |---------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------|
 
-### *class* artful.store.StoryboardMetaBody(, title='', style='', aspect='16:9')
+### *class* artful.store.StoryboardMetaBody(`*`, title='', style='', aspect='16:9')
 
 Bases: `BaseModel`
 
@@ -41,7 +41,7 @@ Body of the annotation that stores a storyboard’s title, style and aspect.
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### artful.store.load_storyboard(store, , asset_id, tier='storyboard')
+### artful.store.load_storyboard(store, `*`, asset_id, tier='storyboard')
 
 Read panels from `store` and reconstruct a `Storyboard`.
 
@@ -71,7 +71,7 @@ dict keyed by panel_id with TimeInterval values.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), `TimeInterval`]
 
-### artful.store.save_storyboard(storyboard, store, , panel_intervals, tier='storyboard', was_attributed_to='user:unknown', was_generated_by='agent:artful')
+### artful.store.save_storyboard(storyboard, store, `*`, panel_intervals, tier='storyboard', was_attributed_to='user:unknown', was_generated_by='agent:artful')
 
 Persist `storyboard` into `store`.
 

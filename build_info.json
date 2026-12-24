@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-10T17:49:18Z",
+  "built_at": "2026-12-24T05:08:20Z",
   "package": {
     "name": "artful",
     "version": "0.0.23",
@@ -9,30 +9,28 @@
   },
   "git": {
     "available": true,
-    "commit": "b111cfac049ba512063b92c9c0c73e50a0a08b0d",
-    "short_commit": "b111cfa",
+    "commit": "d69aaf54f4d3573219b153b22a5d2070c4692083",
+    "short_commit": "d69aaf5",
     "branch": "main",
-    "tags": [
-      "0.0.23"
-    ],
+    "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/reeleehq/artful",
-    "commit_url": "https://github.com/reeleehq/artful/commit/b111cfac049ba512063b92c9c0c73e50a0a08b0d",
+    "commit_url": "https://github.com/reeleehq/artful/commit/d69aaf54f4d3573219b153b22a5d2070c4692083",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "reeleehq/artful",
-    "sha": "6446f2b8715812ff36f159c6dffc512cecb19a1e",
+    "sha": "d69aaf54f4d3573219b153b22a5d2070c4692083",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "48607412249",
-    "run_url": "https://github.com/reeleehq/artful/actions/runs/48607412249",
+    "run_id": "51514784490",
+    "run_url": "https://github.com/reeleehq/artful/actions/runs/51514784490",
     "server_url": "https://github.com"
   },
   "tools": {
-    "epythet": "0.2.26",
+    "epythet": "0.2.32",
     "sphinx": "9.1.1",
     "docutils": "0.22.4",
     "python": "3.12.16"
@@ -66,7 +64,7 @@
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/reeleehq/artful && cd artful\ngit checkout b111cfac049ba512063b92c9c0c73e50a0a08b0d\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/reeleehq/artful && cd artful\ngit checkout d69aaf54f4d3573219b153b22a5d2070c4692083\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,
